@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>pRossv1ta_energ1 | Shop & Delivery</title>
+    <!-- Подключаем карту правильно -->
+    <link rel="stylesheet" href="https://unpkg.com" />
+    <style>
+        :root {
+            --main-green: #3cff00;
+            --dark-bg: #0a0a0a;
+            --card-bg: #151515;
+            --accent: #1e1e1e;
+        }
+
+        body {
+            margin: 0; padding: 0;
+            background-color: var(--dark-bg);
+            color: white;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            overflow-x: hidden;
+        }
+
+        canvas { position: fixed; top: 0; left: 0; z-index: -1; }
+
+        header {
+            display: flex; justify-content: space-between; align-items: center;
+            padding: 15px 5%; background: rgba(0, 0, 0, 0.9);
+            border-bottom: 2px solid var(--main-green);
+            position: sticky; top: 0; z-index: 1000; backdrop-filter: blur(10px);
+        }
+
+        .logo { font-size: 1.5rem; font-weight: bold; color: var(--main-green); text-shadow: 0 0 10px var(--main-green); }
+
+        .account-btn {
+            background: transparent; color: var(--main-green);
+            border: 1px solid var(--main-green); padding: 8px 20px;
+            border-radius: 20px; cursor: pointer; transition: 0.3s;
+        }
+
+        .account-btn:hover { background: var(--main-green); color: black; box-shadow: 0 0 15px var(--main-green); }
+
+        .main-container {
+            display: flex; max-width: 1200px; margin: 0 auto; padding: 20px; gap: 30px; flex-wrap: wrap;
+        }
+
+        .shop-section { flex: 2; min-width: 320px; }
+        
+        .order-panel {
+            flex: 1; min-width: 320px; background: var(--accent);
+            padding: 25px; border-radius: 20px; border: 1px solid var(--main-green);
+            height: fit-content; position: sticky; top: 100px;
+        }
+
+        h2 { border-left: 5px solid var(--main-green); padding-left: 15px; margin-top: 30px; text-transform: uppercase; }
+
+        .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 15px; margin-top: 20px; }
+
+        .card {
+            background: var(--card-bg); border-radius: 12px; padding: 15px;
+            text-align: center; border: 1px solid #333; transition: 0.3s;
+        }
+
+        .card:hover { transform: translateY(-5px); border-color: var(--main-green); }
+        .card h3 { font-size: 0.9rem; margin: 10px 0; height: 35px; overflow: hidden; }
+        .price { color: var(--main-green); font-size: 1.1rem; font-weight: bold; display: block; margin-bottom: 12px; }
+
+        .buy-btn {
+            background: var(--main-green); border: none; width: 100%;
+            padding: 8px; border-radius: 6px; font-weight: bold; cursor: pointer;
+        }
+
+        #cart-content { border-bottom: 1px solid #333; margin-bottom: 15px; max-height: 150px; overflow-y: auto; }
+        
+        input {
+            width: 100%; padding: 12px; margin: 10px 0;
+            background: #000; border: 1px solid #444; color: white; border-radius: 8px; box-sizing: border-box;
+        }
+
+        #map { height: 200px; width: 100%; border-radius: 10px; margin: 10px 0; border: 1px solid #444; background: #222; }
+
+        .checkout-btn {
+            background: white; color: black; width: 100%; padding: 15px;
+            border-radius: 10px; font-weight: bold; cursor: pointer; border: none; font-size: 1rem;
+        }
+
+        .checkout-btn:hover { background: var(--main-green); box-shadow: 0 0 20px var(--main-green); }
+
+        .contact-info { margin-top: 20px; padding-top: 15px; border-top: 1px solid #333; }
+        .contact-info a { color: var(--main-green); text-decoration: none; display: block; margin: 5px 0; font-size: 0.9rem; }
+    </style>
+</head>
+<body>
+
+<canvas id="bgCanvas"></canvas>
+
+<header>
+    <div class="logo">pRossv1ta_energ1</div>
+    <button class="account-btn" onclick="alert('Профиль скоро будет доступен')">АККАУНТ 👤</button>
+</header>
+
+<div class="main-container">
+    <div class="shop-section">
+        <h2>Объем 250 мл</h2>
+        <div class="grid" id="cat250"></div>
+        <h2>Объем 500 мл</h2>
+        <div class="grid" id="cat500"></div>
+    </div>
+
+    <div class="order-panel">
+        <h3 style="margin-top:0">Ваш заказ</h3>
+        <div id="cart-content"><p style="color:#666">Корзина пуста</p></div>
+        <div style="font-size: 1.3rem; font-weight: bold; color: var(--main-green); margin-bottom: 15px;">
+            Итого: <span id="total-val">0.00</span> грн
+        </div>
+
+        <h4>Адрес доставки</h4>
+        <input type="text" id="address-field" placeholder="Кликните на карту">
+        <div id="map"></div>
+
+        <button class="checkout-btn" onclick="sendOrder()">ЗАКАЗАТЬ ДОСТАВКУ</button>
+
+        <div class="contact-info">
+            <b>Контакты для связи:</b>
+            <a href="tel:+380956604480">📞 +380 95 660 44 80</a>
+            <a href="tel:+380954744102">📞 +380 95 474 41 02</a>
+        </div>
+    </div>
+</div>
+
+<!-- Скрипты карт и логики -->
+<script src="https://unpkg.com"></script>
+<script>
+    const p250 = [
+        {n: "Спрайт", p: 39.53}, {n: "Кола", p: 28.39},
+        {n: "Non Stop Original", p: 49.34}, {n: "Non Stop Jungle", p: 49.34},
+        {n: "Non Stop Zero Sugar", p: 49.34}, {n: "Non Stop Zoom", p: 49.34},
+        {n: "Non Stop Boost", p: 49.34}, {n: "Non Stop 20 Years", p: 49.34},
+        {n: "Pit Bull Blue", p: 32.16}, {n: "Pit Bull Red", p: 32.16}
+    ];
+
+    const p500 = [
+        {n: "Кола Зеро", p: 45.22}, {n: "Non Stop Original", p: 68.55},
+        {n: "Non Stop Jungle", p: 68.55}, {n: "Non Stop Zero Sugar", p: 68.55},
+        {n: "Non Stop Zoom", p: 68.55}, {n: "Non Stop Boost", p: 68.55},
+        {n: "Non Stop 20 Years", p: 68.55}, {n: "Monster Mango", p: 85.45},
+        {n: "Monster Doctor", p: 85.45}, {n: "Monster Original", p: 85.45}
+    ];
+
+    let cart = [];
+    let totalPrice = 0;
+
+    // 1. Инициализация карты
+    try {
+        const map = L.map('map').setView([50.45, 30.52], 12);
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(map);
+        let marker;
+
+        map.on('click', function(e) {
+            if (marker) map.removeLayer(marker);
+            marker = L.marker(e.latlng).addTo(map);
+            document.getElementById('address-field').value = `${e.latlng.lat.toFixed(4)}, ${e.latlng.lng.toFixed(4)}`;
+        });
+    } catch(e) { console.log("Ошибка карты: убедитесь, что есть интернет"); }
+
+    // 2. Отрисовка товаров
+    function drawProducts(data, containerId) {
+        const div = document.getElementById(containerId);
+        data.forEach(prod => {
+            const card = document.createElement('div');
+            card.className = 'card';
+            card.innerHTML = `
+                <h3>${prod.n}</h3>
+                <span class="price">${prod.p.toFixed(2)} грн</span>
+                <button class="buy-btn" onclick="addToCart('${prod.n}', ${prod.p})">В корзину</button>
+            `;
+            div.appendChild(card);
+        });
+    }
+
+    function addToCart(name, price) {
+        cart.push({name, price});
+        updateCart();
+    }
+
+    function updateCart() {
+        const box = document.getElementById('cart-content');
+        box.innerHTML = cart.length ? "" : "Корзина пуста";
+        totalPrice = 0;
+        cart.forEach(i => {
+            totalPrice += i.price;
+            box.innerHTML += `<div style="display:flex; justify-content:space-between; font-size:0.8rem; margin-bottom:4px"><span>${i.name}</span><span>${i.price.toFixed(2)}</span></div>`;
+        });
+        document.getElementById('total-val').innerText = totalPrice.toFixed(2);
+    }
+
+    function sendOrder() {
+        if(!cart.length) return alert("Корзина пуста!");
+        const addr = document.getElementById('address-field').value;
+        if(!addr) return alert("Выберите адрес на карте!");
+        
+        const text = `ЗАКАЗ pRossv1ta:\nТовары: ${cart.map(c=>c.name).join(", ")}\nСумма: ${totalPrice.toFixed(2)} грн\nАдрес: ${addr}`;
+        window.open(`https://wa.me{encodeURIComponent(text)}`, '_blank');
+    }
+
+    drawProducts(p250, 'cat250');
+    drawProducts(p500, 'cat500');
+
+    // 3. Анимация фона
+    const cvs = document.getElementById('bgCanvas');
+    const ctx = cvs.getContext('2d');
+    let pts = [];
+    function resize() { cvs.width = window.innerWidth; cvs.height = window.innerHeight; }
+    class Pt {
+        constructor() { this.x = Math.random()*cvs.width; this.y = Math.random()*cvs.height; this.v = Math.random()*0.5 - 0.25; }
+        up() { this.x += this.v; if(this.x<0) this.x=cvs.width; if(this.x>cvs.width) this.x=0; }
+        dr() { ctx.fillStyle='rgba(60,255,0,0.2)'; ctx.beginPath(); ctx.arc(this.x,this.y,1,0,Math.PI*2); ctx.fill(); }
+    }
+    for(let i=0; i<60; i++) pts.push(new Pt());
+    function loop() { ctx.clearRect(0,0,cvs.width,cvs.height); pts.forEach(p=>{p.up();p.dr();}); requestAnimationFrame(loop); }
+    window.onresize = resize; resize(); loop();
+</script>
+</body>
+</html>
